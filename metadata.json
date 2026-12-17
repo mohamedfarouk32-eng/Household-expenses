@@ -1,0 +1,8 @@
+{
+  "name": "طلبات البيت - تطبيق الزوجين",
+  "description": "تطبيق ذكي ومتزامن لتسجيل طلبات ومشتريات المنزل لحظياً مع إشعارات فورية، تتبع المصروفات، وقائمة مشتريات منفصلة برمز دعوة خاص.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

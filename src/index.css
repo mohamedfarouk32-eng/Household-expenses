@@ -1,0 +1,195 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas-dark: #131737;
+  --color-canvas-deep: #1A2049;
+  --color-canvas-surface: #242B5B;
+  --color-canvas-card: #2B3369;
+  --color-brand-blue: #3B82F6;
+  --color-brand-sky: #60A5FA;
+  --color-brand-cyan: #38BDF8;
+  --color-brand-purple: #8B5CF6;
+  --color-brand-violet: #A78BFA;
+  --color-brand-pink: #EC4899;
+  --color-brand-rose: #F472B6;
+  --color-lavender-light: #EEF2FF;
+  --color-lavender-muted: #A5B4FC;
+}
+
+:root {
+  --brand-blue: #3B82F6;
+  --brand-sky: #60A5FA;
+  --brand-violet: #A78BFA;
+  --brand-pink: #EC4899;
+  --canvas-dark: #131737;
+  --canvas-deep: #1A2049;
+  --canvas-surface: #242B5B;
+  --lavender-light: #EEF2FF;
+  --lavender-muted: #A5B4FC;
+}
+
+/* Atmospheric Royal Indigo & Twilight Blue Background (Inspired by UI/UX Design Image) */
+body {
+  background-color: #171B3E;
+  background-image: 
+    radial-gradient(circle at 80% 20%, rgba(139, 92, 246, 0.28) 0%, transparent 45%),
+    radial-gradient(circle at 18% 28%, rgba(236, 72, 153, 0.22) 0%, transparent 45%),
+    radial-gradient(circle at 50% 85%, rgba(59, 130, 246, 0.25) 0%, transparent 50%),
+    radial-gradient(circle at 50% 50%, rgba(43, 51, 105, 0.4) 0%, transparent 65%),
+    linear-gradient(150deg, #272F64 0%, #1A2049 45%, #131737 100%);
+  background-attachment: fixed;
+  min-height: 100vh;
+  min-height: 100dvh;
+  color: #EEF2FF;
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  padding-bottom: env(safe-area-inset-bottom, 16px);
+}
+
+/* Frosted Translucent Glass Panels (UI/UX Floating Glassmorphism) */
+.glass-ui {
+  background: rgba(37, 45, 95, 0.65);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 12px 35px 0 rgba(10, 14, 38, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.glass-ui-card {
+  background: rgba(33, 40, 86, 0.72);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 10px 30px -5px rgba(10, 14, 38, 0.4);
+  transition: all 0.2s ease-in-out;
+}
+
+.glass-ui-card:hover {
+  border-color: rgba(255, 255, 255, 0.32);
+  box-shadow: 0 14px 40px -5px rgba(10, 14, 38, 0.55), 0 0 20px rgba(96, 165, 250, 0.2);
+}
+
+/* Frosted Translucent Pill / Widget */
+.glass-ui-pill {
+  background: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.20);
+  box-shadow: 0 4px 18px rgba(10, 14, 38, 0.25);
+  transition: all 0.2s ease;
+}
+
+.glass-ui-pill:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+/* Primary Action Button (Inspired by "Sign in" Sky Blue Gradient Button in Image) */
+.btn-primary-blue {
+  background: linear-gradient(135deg, #5AB1FF 0%, #3B82F6 100%);
+  color: #FFFFFF;
+  font-weight: 800;
+  box-shadow: 0 4px 20px rgba(59, 130, 246, 0.45), 0 0 30px rgba(96, 165, 250, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  transition: all 0.2s ease;
+}
+
+.btn-primary-blue:hover {
+  background: linear-gradient(135deg, #6BBFFF 0%, #2563EB 100%);
+  box-shadow: 0 6px 26px rgba(59, 130, 246, 0.6), 0 0 40px rgba(96, 165, 250, 0.35);
+}
+
+.btn-primary-blue:active {
+  transform: scale(0.98);
+}
+
+/* Hero UI/UX Gradient Banner (Pink -> Lilac Violet -> Periwinkle Blue) */
+.gradient-uiux-banner {
+  background: linear-gradient(135deg, #EC6CAD 0%, #9E7BFF 50%, #54A6FF 100%);
+  color: #FFFFFF;
+  box-shadow: 0 10px 30px rgba(158, 123, 255, 0.35);
+}
+
+/* Secondary Frosted Pill Button */
+.btn-demo-pill {
+  background: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  transition: all 0.2s ease;
+}
+
+.btn-demo-pill:hover {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.38);
+}
+
+/* Frosted UI Inputs */
+.ui-input {
+  background: rgba(20, 24, 54, 0.85);
+  border: 1.5px solid rgba(255, 255, 255, 0.16);
+  color: #FFFFFF;
+  transition: all 0.2s ease;
+}
+
+.ui-input::placeholder {
+  color: #94A3B8;
+}
+
+.ui-input:focus {
+  border-color: #60A5FA;
+  box-shadow: 0 0 16px rgba(96, 165, 250, 0.35);
+  outline: none;
+}
+
+/* Luminous Glow Shadows */
+.glow-blue {
+  box-shadow: 0 0 20px rgba(59, 130, 246, 0.5), 0 0 40px rgba(59, 130, 246, 0.2);
+}
+
+.glow-sky {
+  box-shadow: 0 0 18px rgba(96, 165, 250, 0.45), 0 0 32px rgba(96, 165, 250, 0.2);
+}
+
+.glow-violet {
+  box-shadow: 0 0 22px rgba(139, 92, 246, 0.45), 0 0 40px rgba(139, 92, 246, 0.2);
+}
+
+.glow-pink {
+  box-shadow: 0 0 20px rgba(236, 72, 153, 0.45), 0 0 36px rgba(236, 72, 153, 0.2);
+}
+
+/* Typography Glows */
+.text-glow-sky {
+  text-shadow: 0 0 10px rgba(96, 165, 250, 0.7), 0 0 22px rgba(96, 165, 250, 0.35);
+}
+
+.text-glow-violet {
+  text-shadow: 0 0 10px rgba(167, 139, 250, 0.7), 0 0 22px rgba(167, 139, 250, 0.35);
+}
+
+.text-glow-pink {
+  text-shadow: 0 0 10px rgba(244, 114, 182, 0.7), 0 0 22px rgba(244, 114, 182, 0.35);
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #141838;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(96, 165, 250, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #60A5FA;
+  box-shadow: 0 0 12px rgba(96, 165, 250, 0.8);
+}

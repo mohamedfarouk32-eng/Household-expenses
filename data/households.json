@@ -1,0 +1,821 @@
+{
+  "BAYT-1001": {
+    "createdAt": "2026-09-18T05:49:00.835Z",
+    "bankTransactions": [
+      {
+        "category": "مطاعم وكافيهات",
+        "amount": 48,
+        "convertedBy": {
+          "id": "user-sms",
+          "role": "husband",
+          "name": "أحمد (الزوج)"
+        },
+        "currency": "ر.س",
+        "receivedAt": "2026-10-24T14:47:44.089Z",
+        "sender": "AlRajhiBank",
+        "rawText": "عملية شراء عبر Apple Pay بمبلغ 48.00 رس لدى ماكدونالدز بطاقة **1234 في 2026-10-24 14:15",
+        "householdCode": "BAYT-1001",
+        "typeLabel": "شراء Apple Pay (مدى)",
+        "status": "converted",
+        "cardLast4": "1234",
+        "type": "pos",
+        "convertedRequestId": "req-1792853268595-sgi27",
+        "merchant": "ماكدونالدز",
+        "id": "tx-1792853264089-98xzu",
+        "transactionDate": "2026-10-24T14:47:44.089Z"
+      },
+      {
+        "typeLabel": "شراء Apple Pay (مدى)",
+        "currency": "ر.س",
+        "householdCode": "BAYT-1001",
+        "status": "new",
+        "receivedAt": "2026-10-24T14:47:07.399Z",
+        "category": "مطاعم وكافيهات",
+        "merchant": "ماكدونالدز بطاقة **1234",
+        "type": "pos",
+        "amount": 48,
+        "transactionDate": "2026-10-24T14:47:07.399Z",
+        "sender": "AlRajhiBank",
+        "rawText": "عملية شراء عبر Apple Pay بمبلغ 48.00 رس لدى ماكدونالدز بطاقة **1234 في 2026-10-24 14:15",
+        "cardLast4": "1234",
+        "id": "tx-1792853227399-rchtd"
+      },
+      {
+        "type": "pos",
+        "merchant": "TAMIMI MARKETS",
+        "householdCode": "BAYT-1001",
+        "id": "tx-1792853223021-jva1h",
+        "transactionDate": "2026-10-24 18:30",
+        "status": "new",
+        "cardLast4": "4821",
+        "currency": "ر.س",
+        "sender": "AlRajhiBank",
+        "typeLabel": "شراء نقاط بيع (مدى)",
+        "receivedAt": "2026-10-24T14:47:03.021Z",
+        "rawText": "شراء: 145.75 رس | بطاقة: **4821 | لدى: TAMIMI MARKETS | في: 2026-10-24 18:30 | الرصيد: 3420.50 رس",
+        "category": "بقالة ومواد غذائية",
+        "balance": 3420.5,
+        "amount": 145.75
+      }
+    ],
+    "inviteCode": "BAYT-1001",
+    "currency": "ر.س",
+    "members": [
+      {
+        "lastActive": "2026-09-18T05:49:00.836Z",
+        "email": "ahmed.husband@bayt.app",
+        "role": "husband",
+        "id": "husband-1",
+        "name": "أحمد (الزوج)",
+        "joinedAt": "2026-09-17T05:49:00.836Z"
+      },
+      {
+        "name": "سارة (الزوجة)",
+        "id": "wife-1",
+        "lastActive": "2026-09-18T05:49:00.836Z",
+        "joinedAt": "2026-09-17T07:35:40.836Z",
+        "role": "wife",
+        "email": "sara.wife@bayt.app"
+      }
+    ],
+    "requests": [
+      {
+        "quantity": "1",
+        "purchasedBy": {
+          "name": "أحمد (الزوج)",
+          "role": "husband",
+          "id": "user-sms"
+        },
+        "price": 48,
+        "createdAt": "2026-10-24T14:47:48.595Z",
+        "purchasedAt": "2026-10-24T14:47:48.595Z",
+        "status": "purchased",
+        "urgency": "normal",
+        "currency": "ر.س",
+        "title": "وجبة غداء ماكدونالدز",
+        "notes": "تم تحويلها من رسالة بنك الراجحي (شراء Apple Pay (مدى)) - بطاقة **1234",
+        "addedBy": {
+          "name": "أحمد (الزوج)",
+          "role": "husband",
+          "id": "user-sms"
+        },
+        "id": "req-1792853268595-sgi27",
+        "category": "مطاعم وكافيهات"
+      },
+      {
+        "title": "بصل",
+        "purchasedAt": "2026-09-18T06:17:19.613Z",
+        "urgency": "normal",
+        "createdAt": "2026-09-18T06:17:10.664Z",
+        "id": "req-1789712230663-60lcj",
+        "category": "بقالة ومواد غذائية",
+        "addedBy": {
+          "id": "husband-1",
+          "role": "husband",
+          "name": "أحمد (الزوج)"
+        },
+        "purchasedBy": {
+          "role": "husband",
+          "name": "أحمد (الزوج)",
+          "id": "husband-1"
+        },
+        "currency": "ر.س",
+        "quantity": "",
+        "status": "purchased",
+        "price": 7
+      },
+      {
+        "id": "req-1789710668012-xlmg9",
+        "purchasedBy": {
+          "name": "أحمد (الزوج)",
+          "role": "husband",
+          "id": "husband-1"
+        },
+        "title": "عصير برتقال طبيعي",
+        "urgency": "normal",
+        "status": "purchased",
+        "quantity": "1 لتر",
+        "createdAt": "2026-09-18T05:51:08.012Z",
+        "currency": "ر.س",
+        "purchasedAt": "2026-09-18T05:51:10.371Z",
+        "addedBy": {
+          "name": "سارة (الزوجة)",
+          "role": "wife",
+          "id": "wife-1"
+        },
+        "category": "بقالة ومواد غذائية",
+        "price": 14.5
+      },
+      {
+        "title": "حليب المراعي كامل الدسم",
+        "createdAt": "2026-09-18T04:49:00.836Z",
+        "quantity": "2 جالون",
+        "notes": "تاريخ صلاحية حديث",
+        "category": "بقالة ومواد غذائية",
+        "purchasedBy": {
+          "name": "أحمد (الزوج)",
+          "role": "husband",
+          "id": "husband-1"
+        },
+        "addedBy": {
+          "name": "سارة (الزوجة)",
+          "role": "wife",
+          "id": "wife-1"
+        },
+        "status": "purchased",
+        "purchasedAt": "2026-09-18T06:17:23.296Z",
+        "currency": "ر.س",
+        "price": 7,
+        "id": "req-1",
+        "urgency": "urgent"
+      },
+      {
+        "createdAt": "2026-09-18T03:49:00.836Z",
+        "urgency": "normal",
+        "purchasedBy": {
+          "id": "husband-1",
+          "name": "أحمد (الزوج)",
+          "role": "husband"
+        },
+        "category": "خضار وفواكه",
+        "title": "طماطم وخيار طازج للسلطة",
+        "price": 7,
+        "addedBy": {
+          "name": "أحمد (الزوج)",
+          "role": "husband",
+          "id": "husband-1"
+        },
+        "purchasedAt": "2026-09-18T06:17:26.318Z",
+        "id": "req-2",
+        "status": "purchased",
+        "currency": "ر.س",
+        "quantity": "1.5 كيلو"
+      },
+      {
+        "purchasedBy": {
+          "id": "husband-1",
+          "name": "أحمد (الزوج)",
+          "role": "husband"
+        },
+        "id": "req-3",
+        "currency": "ر.س",
+        "quantity": "عبوة كبيرة 5 كجم",
+        "status": "purchased",
+        "urgency": "normal",
+        "createdAt": "2026-09-17T05:49:00.836Z",
+        "price": 65,
+        "category": "منظفات ومستلزمات",
+        "title": "مسحوق غسيل ملابس أوتوماتيك",
+        "purchasedAt": "2026-09-17T17:49:00.836Z",
+        "addedBy": {
+          "id": "wife-1",
+          "role": "wife",
+          "name": "سارة (الزوجة)"
+        }
+      },
+      {
+        "id": "req-4",
+        "category": "مخبوزات وحلويات",
+        "purchasedAt": "2026-09-17T15:55:40.836Z",
+        "status": "purchased",
+        "title": "خبز صامولي وتوست بر",
+        "urgency": "normal",
+        "price": 12,
+        "createdAt": "2026-09-17T04:49:00.836Z",
+        "quantity": "2 كيس",
+        "currency": "ر.س",
+        "purchasedBy": {
+          "role": "wife",
+          "id": "wife-1",
+          "name": "سارة (الزوجة)"
+        },
+        "addedBy": {
+          "id": "husband-1",
+          "role": "husband",
+          "name": "أحمد (الزوج)"
+        }
+      }
+    ],
+    "title": "بيت السعادة"
+  },
+  "BAYT-1227": {
+    "monthlySalary": 9000,
+    "currency": "ر.س",
+    "inviteCode": "BAYT-1227",
+    "shareSalaryWithHousehold": false,
+    "members": [
+      {
+        "id": "user-1789897888605",
+        "password": "Max83mimi",
+        "joinedAt": "2026-09-20T09:51:28.605Z",
+        "name": "باظو",
+        "lastActive": "2026-10-24T15:13:02.770Z",
+        "role": "husband",
+        "email": "mohamedfarouk32@gmail.com"
+      },
+      {
+        "lastActive": "2026-10-06T08:44:25.388Z",
+        "role": "daughter",
+        "id": "user-1789980001411",
+        "email": "farokmohamed@hotmail.com",
+        "password": "Max83mimi",
+        "joinedAt": "2026-09-21T08:40:01.411Z",
+        "name": "ليلي"
+      }
+    ],
+    "title": "بيت فاروق",
+    "createdAt": "2026-09-20T09:51:28.605Z",
+    "requests": [
+      {
+        "id": "req-1792865609717-zl45r",
+        "title": "متجر محلي",
+        "quantity": "1",
+        "category": "مشتريات متنوعة",
+        "urgency": "normal",
+        "notes": "عملية سحب تلقائية من مصرف الراجحي (شراء نقاط بيع (مدى)) - بطاقة **4821",
+        "addedBy": {
+          "id": "macrodroid",
+          "name": "مصرف الراجحي (MacroDroid)",
+          "role": "husband"
+        },
+        "createdAt": "2026-10-24T18:13:29.717Z",
+        "status": "purchased",
+        "purchasedBy": {
+          "id": "macrodroid",
+          "name": "مصرف الراجحي (MacroDroid)",
+          "role": "husband"
+        },
+        "purchasedAt": "2026-10-24T18:13:29.718Z",
+        "price": 85.5,
+        "currency": "ر.س"
+      },
+      {
+        "title": "جل للشعر",
+        "id": "req-1792851771865-ovmhs",
+        "quantity": "",
+        "urgency": "normal",
+        "addedBy": {
+          "name": "باظو",
+          "role": "husband",
+          "id": "user-1789897888605"
+        },
+        "category": "بقالة ومواد غذائية",
+        "status": "pending",
+        "createdAt": "2026-10-24T14:22:51.865Z"
+      },
+      {
+        "id": "req-1792838252409-00dme",
+        "createdAt": "2026-10-24T10:37:32.409Z",
+        "title": "زبده",
+        "status": "pending",
+        "category": "بقالة ومواد غذائية",
+        "urgency": "normal",
+        "quantity": "",
+        "addedBy": {
+          "id": "user-1789897888605",
+          "name": "باظو",
+          "role": "husband"
+        }
+      },
+      {
+        "category": "بقالة ومواد غذائية",
+        "createdAt": "2026-10-24T10:36:51.883Z",
+        "id": "req-1792838211883-y0fx4",
+        "quantity": "",
+        "status": "pending",
+        "addedBy": {
+          "id": "user-1789897888605",
+          "name": "باظو",
+          "role": "husband"
+        },
+        "title": "شعرية",
+        "urgency": "normal"
+      },
+      {
+        "quantity": "",
+        "addedBy": {
+          "role": "husband",
+          "id": "user-1789897888605",
+          "name": "باظو"
+        },
+        "urgency": "normal",
+        "category": "بقالة ومواد غذائية",
+        "createdAt": "2026-10-24T10:36:42.252Z",
+        "status": "pending",
+        "title": "وايبس صغير",
+        "id": "req-1792838202252-mrd5n"
+      },
+      {
+        "status": "pending",
+        "id": "req-1792838184436-v2woj",
+        "quantity": "",
+        "createdAt": "2026-10-24T10:36:24.436Z",
+        "category": "بقالة ومواد غذائية",
+        "urgency": "normal",
+        "title": "فلفل اسود",
+        "addedBy": {
+          "name": "باظو",
+          "role": "husband",
+          "id": "user-1789897888605"
+        }
+      },
+      {
+        "addedBy": {
+          "id": "user-1789897888605",
+          "name": "باظو",
+          "role": "husband"
+        },
+        "quantity": "",
+        "id": "req-1792838175744-oq9jh",
+        "urgency": "normal",
+        "category": "بقالة ومواد غذائية",
+        "createdAt": "2026-10-24T10:36:15.744Z",
+        "status": "pending",
+        "title": "ملح"
+      },
+      {
+        "createdAt": "2026-10-24T10:36:05.820Z",
+        "category": "بقالة ومواد غذائية",
+        "quantity": "",
+        "title": "بسكوت ريكو ازرق",
+        "addedBy": {
+          "id": "user-1789897888605",
+          "role": "husband",
+          "name": "باظو"
+        },
+        "id": "req-1792838165820-h1mje",
+        "urgency": "normal",
+        "status": "pending"
+      },
+      {
+        "quantity": "",
+        "createdAt": "2026-10-24T10:35:45.410Z",
+        "urgency": "normal",
+        "title": "العملاق الاخضر",
+        "addedBy": {
+          "id": "user-1789897888605",
+          "name": "باظو",
+          "role": "husband"
+        },
+        "category": "بقالة ومواد غذائية",
+        "status": "pending",
+        "id": "req-1792838145410-3as5g"
+      },
+      {
+        "addedBy": {
+          "role": "husband",
+          "name": "باظو",
+          "id": "user-1789897888605"
+        },
+        "createdAt": "2026-10-24T10:32:47.584Z",
+        "urgency": "normal",
+        "status": "pending",
+        "title": "مناديل باكيت",
+        "id": "req-1792837967584-bi9lj",
+        "quantity": "",
+        "category": "بقالة ومواد غذائية"
+      },
+      {
+        "title": "ملح غسالة اطباق",
+        "category": "بقالة ومواد غذائية",
+        "createdAt": "2026-10-24T10:32:32.122Z",
+        "id": "req-1792837952122-hzufh",
+        "quantity": "",
+        "addedBy": {
+          "id": "user-1789897888605",
+          "name": "باظو",
+          "role": "husband"
+        },
+        "urgency": "normal",
+        "status": "pending"
+      },
+      {
+        "createdAt": "2026-10-24T10:32:20.205Z",
+        "addedBy": {
+          "id": "user-1789897888605",
+          "name": "باظو",
+          "role": "husband"
+        },
+        "id": "req-1792837940205-tt2ho",
+        "category": "بقالة ومواد غذائية",
+        "status": "pending",
+        "urgency": "normal",
+        "quantity": "",
+        "title": "فيري مواعين"
+      },
+      {
+        "category": "بقالة ومواد غذائية",
+        "urgency": "normal",
+        "status": "pending",
+        "quantity": "",
+        "createdAt": "2026-10-24T10:32:06.509Z",
+        "addedBy": {
+          "id": "user-1789897888605",
+          "role": "husband",
+          "name": "باظو"
+        },
+        "id": "req-1792837926509-5z3zc",
+        "title": "فواكهه ليلي"
+      },
+      {
+        "quantity": "",
+        "createdAt": "2026-10-24T10:31:53.822Z",
+        "addedBy": {
+          "id": "user-1789897888605",
+          "name": "باظو",
+          "role": "husband"
+        },
+        "urgency": "normal",
+        "category": "بقالة ومواد غذائية",
+        "id": "req-1792837913822-9jgdy",
+        "title": "ستريبس",
+        "status": "pending"
+      },
+      {
+        "id": "req-1792837900333-y64s1",
+        "addedBy": {
+          "id": "user-1789897888605",
+          "name": "باظو",
+          "role": "husband"
+        },
+        "createdAt": "2026-10-24T10:31:40.333Z",
+        "urgency": "normal",
+        "status": "pending",
+        "quantity": "",
+        "title": "سمبوسة",
+        "category": "بقالة ومواد غذائية"
+      },
+      {
+        "urgency": "normal",
+        "title": "صدور",
+        "status": "pending",
+        "addedBy": {
+          "role": "husband",
+          "id": "user-1789897888605",
+          "name": "باظو"
+        },
+        "id": "req-1792837889126-4zp1n",
+        "quantity": "",
+        "category": "بقالة ومواد غذائية",
+        "createdAt": "2026-10-24T10:31:29.126Z"
+      },
+      {
+        "addedBy": {
+          "role": "husband",
+          "id": "user-1789897888605",
+          "name": "باظو"
+        },
+        "status": "pending",
+        "category": "بقالة ومواد غذائية",
+        "id": "req-1792837873311-9c4ge",
+        "quantity": "",
+        "urgency": "normal",
+        "createdAt": "2026-10-24T10:31:13.311Z",
+        "title": "سمك فيليه"
+      },
+      {
+        "addedBy": {
+          "id": "user-1789897888605",
+          "name": "باظو",
+          "role": "husband"
+        },
+        "quantity": "",
+        "urgency": "normal",
+        "id": "req-1792837831526-mmnvu",
+        "title": "مفروم",
+        "category": "بقالة ومواد غذائية",
+        "createdAt": "2026-10-24T10:30:31.526Z",
+        "status": "pending"
+      },
+      {
+        "id": "req-1792837818125-cyqkg",
+        "addedBy": {
+          "role": "husband",
+          "name": "باظو",
+          "id": "user-1789897888605"
+        },
+        "createdAt": "2026-10-24T10:30:18.125Z",
+        "urgency": "normal",
+        "title": "بوفتيك",
+        "status": "pending",
+        "quantity": "",
+        "category": "بقالة ومواد غذائية"
+      },
+      {
+        "createdAt": "2026-10-24T10:30:10.872Z",
+        "urgency": "normal",
+        "category": "بقالة ومواد غذائية",
+        "status": "pending",
+        "addedBy": {
+          "id": "user-1789897888605",
+          "name": "باظو",
+          "role": "husband"
+        },
+        "id": "req-1792837810872-uanh7",
+        "quantity": "",
+        "title": "فراخ"
+      },
+      {
+        "addedBy": {
+          "role": "husband",
+          "id": "user-1789897888605",
+          "name": "باظو"
+        },
+        "createdAt": "2026-10-24T10:29:58.870Z",
+        "quantity": "",
+        "urgency": "normal",
+        "title": "زيتون اسود",
+        "category": "بقالة ومواد غذائية",
+        "id": "req-1792837798870-igorj",
+        "status": "pending"
+      },
+      {
+        "category": "بقالة ومواد غذائية",
+        "urgency": "normal",
+        "quantity": "",
+        "addedBy": {
+          "id": "user-1789897888605",
+          "name": "باظو",
+          "role": "husband"
+        },
+        "createdAt": "2026-10-24T10:29:44.182Z",
+        "title": "موتزاريلا",
+        "status": "pending",
+        "id": "req-1792837784181-qh1zf"
+      },
+      {
+        "createdAt": "2026-10-24T10:29:11.608Z",
+        "title": "جبنه شيدر",
+        "addedBy": {
+          "name": "باظو",
+          "role": "husband",
+          "id": "user-1789897888605"
+        },
+        "category": "بقالة ومواد غذائية",
+        "id": "req-1792837751608-ysvrd",
+        "urgency": "normal",
+        "status": "pending",
+        "quantity": ""
+      },
+      {
+        "status": "purchased",
+        "purchasedAt": "2026-09-23T16:15:12.417Z",
+        "createdAt": "2026-09-21T08:40:12.056Z",
+        "urgency": "normal",
+        "quantity": "",
+        "currency": "ر.س",
+        "category": "بقالة ومواد غذائية",
+        "id": "req-1789980012056-hcgd8",
+        "title": "حليب",
+        "purchasedBy": {
+          "role": "husband",
+          "name": "باظو",
+          "id": "user-1789897888605"
+        },
+        "addedBy": {
+          "id": "user-1789980001411",
+          "name": "ليلي",
+          "role": "daughter"
+        }
+      },
+      {
+        "category": "بقالة ومواد غذائية",
+        "price": 15,
+        "addedBy": {
+          "name": "باظو",
+          "role": "husband",
+          "id": "user-1789897888605"
+        },
+        "createdAt": "2026-09-20T11:16:32.848Z",
+        "purchasedBy": {
+          "id": "user-1789980001411",
+          "name": "ليلي",
+          "role": "daughter"
+        },
+        "status": "purchased",
+        "urgency": "normal",
+        "quantity": "",
+        "currency": "ر.س",
+        "purchasedAt": "2026-09-21T11:21:48.111Z",
+        "id": "req-1789902992848-2ykio",
+        "title": "زيت طبخ"
+      },
+      {
+        "createdAt": "2026-09-20T10:31:42.110Z",
+        "currency": "ر.س",
+        "quantity": "",
+        "status": "purchased",
+        "purchasedAt": "2026-09-20T10:33:05.277Z",
+        "urgency": "normal",
+        "price": 5,
+        "title": "طماطم",
+        "category": "بقالة ومواد غذائية",
+        "purchasedBy": {
+          "role": "husband",
+          "name": "باظو",
+          "id": "user-1789897888605"
+        },
+        "id": "req-1789900302110-1uqlt",
+        "addedBy": {
+          "id": "user-1789897888605",
+          "role": "husband",
+          "name": "باظو"
+        }
+      },
+      {
+        "purchasedBy": {
+          "id": "user-1789897888605",
+          "role": "husband",
+          "name": "باظو"
+        },
+        "category": "بقالة ومواد غذائية",
+        "createdAt": "2026-09-20T09:51:43.537Z",
+        "status": "purchased",
+        "id": "req-1789897903537-aqeyv",
+        "addedBy": {
+          "name": "باظو",
+          "role": "husband",
+          "id": "user-1789897888605"
+        },
+        "price": 20,
+        "title": "طماطم",
+        "quantity": "",
+        "currency": "ر.س",
+        "purchasedAt": "2026-09-20T10:40:22.907Z",
+        "urgency": "normal"
+      }
+    ],
+    "bankTransactions": [
+      {
+        "id": "tx-1792865609717-rh052",
+        "householdCode": "BAYT-1227",
+        "rawText": "شراء: 85.50 رس\nلدى: صيدلية النهدي\nبطاقة: **4821",
+        "sender": "AlRajhiBank",
+        "amount": 85.5,
+        "currency": "ر.س",
+        "merchant": "متجر محلي",
+        "cardLast4": "4821",
+        "type": "pos",
+        "typeLabel": "شراء نقاط بيع (مدى)",
+        "flow": "debit",
+        "flowLabel": "عملية شراء وخصم (نقاط بيع)",
+        "isAdditionToBalance": false,
+        "category": "مشتريات متنوعة",
+        "transactionDate": "2026-10-24T18:13:29.717Z",
+        "receivedAt": "2026-10-24T18:13:29.717Z",
+        "status": "converted",
+        "convertedRequestId": "req-1792865609717-zl45r",
+        "notes": "تم التحويل تلقائياً إلى قائمة مشتريات البيت"
+      }
+    ],
+    "bankSettings": {
+      "autoConvertPurchases": true
+    },
+    "pushSubscriptions": [
+      {
+        "endpoint": "https://fcm.googleapis.com/fcm/send/cXj7laLUxOw:APA91bEyjbr1Siz_PIh2gdxgFwcKQkA2pZZ1XGuJh9vFgfSBfA-mSZztBzBbTnsPQFKYRUcydaVKLhSXAN99jaUJCALtZtkBQrywIAglJuEw121gVsU_OCfJ2P96HdsXIGCGdYhNt-AJ",
+        "userId": "user-1789897888605",
+        "keys": {
+          "p256dh": "BLCteAWsUZ9zEV5WeZWjlq_xqWGyUlOPnfbQsNGMysCWxdjWwwxs_eKBPMpuC9TLswrizjudKEIpsusDqDhnP0Q",
+          "auth": "f68SMHdKR_OHvaZeoAahbg"
+        },
+        "updatedAt": "2026-10-24T17:59:53.118Z",
+        "deviceName": "أندرويد",
+        "role": "husband"
+      }
+    ],
+    "salaryCycleStartDay": 25,
+    "fixedExpenses": [
+      {
+        "amount": 1190,
+        "isPaid": false,
+        "updatedAt": "2026-10-02T12:14:49.735Z",
+        "notes": "",
+        "title": "الإيجار",
+        "id": "fixed-1",
+        "dueDate": "1 من كل شهر",
+        "category": "سكن"
+      },
+      {
+        "amount": 107,
+        "isPaid": false,
+        "updatedAt": "2026-10-02T12:14:50.251Z",
+        "category": "فواتير",
+        "notes": "",
+        "title": "فاتورة المياه",
+        "id": "fixed-3",
+        "dueDate": "25 من كل شهر"
+      },
+      {
+        "notes": "",
+        "dueDate": "1 من كل شهر",
+        "title": "رسوم التابعين",
+        "id": "fixed-4",
+        "amount": 2400,
+        "category": "رسوم والتزامات",
+        "isPaid": false,
+        "updatedAt": "2026-10-02T12:14:51.231Z"
+      },
+      {
+        "category": "أقساط",
+        "title": "قسط سيارة",
+        "notes": "",
+        "isPaid": false,
+        "updatedAt": "2026-09-27T12:22:04.052Z",
+        "amount": 1300,
+        "dueDate": "27 من كل شهر",
+        "id": "fixed-5"
+      },
+      {
+        "updatedAt": "2026-10-02T12:14:52.592Z",
+        "dueDate": "1 من كل شهر",
+        "isPaid": false,
+        "amount": 300,
+        "title": "مصروف  اسماء",
+        "category": "التزامات عامة",
+        "notes": "",
+        "id": "fixed-1790498098178-0y0o"
+      },
+      {
+        "updatedAt": "2026-09-27T18:43:56.066Z",
+        "notes": "",
+        "amount": 350,
+        "category": "تعليم",
+        "dueDate": "1 من كل شهر",
+        "id": "fixed-1790499053625-5q9j",
+        "isPaid": false,
+        "title": "باص المدرسة"
+      },
+      {
+        "updatedAt": "2026-10-24T10:38:34.059Z",
+        "category": "التزامات عامة",
+        "id": "fixed-1790500365659-1b7q",
+        "dueDate": "1 من كل شهر",
+        "title": "سباحه",
+        "notes": "",
+        "isPaid": false,
+        "amount": 300
+      },
+      {
+        "id": "fixed-1790503874482-8yg5",
+        "title": "صفية",
+        "category": "رسوم والتزامات",
+        "isPaid": false,
+        "notes": "",
+        "amount": 110,
+        "dueDate": "1 من كل شهر",
+        "updatedAt": "2026-10-02T12:14:54.579Z"
+      },
+      {
+        "isPaid": false,
+        "category": "التزامات عامة",
+        "title": "تحفيظ",
+        "amount": 80,
+        "dueDate": "1 من كل شهر",
+        "updatedAt": "2026-10-06T08:49:17.996Z",
+        "id": "fixed-1791276557996-zijf",
+        "notes": ""
+      }
+    ]
+  }
+}

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#1A2049" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="طلبات البيت" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <script>
+      (function() {
+        // Prevent Uncaught TypeError: Cannot set property fetch of #<Window> which has only a getter
+        try {
+          window.addEventListener('error', function(e) {
+            var msg = e && e.message ? String(e.message) : '';
+            if ((msg.indexOf('fetch') !== -1 && msg.indexOf('getter') !== -1) || msg.indexOf('WebSocket') !== -1 || msg.indexOf('[vite]') !== -1) {
+              if (e.preventDefault) e.preventDefault();
+              if (e.stopPropagation) e.stopPropagation();
+              return true;
+            }
+          }, true);
+
+          var prevOnError = window.onerror;
+          window.onerror = function(msg) {
+            var str = typeof msg === 'string' ? msg : '';
+            if ((str.indexOf('fetch') !== -1 && str.indexOf('getter') !== -1) || str.indexOf('WebSocket') !== -1 || str.indexOf('[vite]') !== -1) {
+              return true;
+            }
+            if (prevOnError) return prevOnError.apply(this, arguments);
+          };
+
+          // Filter out benign [vite] or WebSocket connection logs in iframe dev environment
+          if (typeof console !== 'undefined') {
+            var origWarn = console.warn;
+            console.warn = function() {
+              var first = arguments[0];
+              if (typeof first === 'string' && (first.indexOf('[vite]') !== -1 || first.indexOf('WebSocket') !== -1)) {
+                return;
+              }
+              return origWarn.apply(console, arguments);
+            };
+            var origError = console.error;
+            console.error = function() {
+              var first = arguments[0];
+              if (typeof first === 'string' && (first.indexOf('[vite]') !== -1 || first.indexOf('WebSocket') !== -1)) {
+                return;
+              }
+              return origError.apply(console, arguments);
+            };
+          }
+
+          var curr = window;
+          while (curr) {
+            try {
+              var desc = Object.getOwnPropertyDescriptor(curr, 'fetch');
+              if (desc) {
+                if (desc.get && !desc.set) {
+                  var origGet = desc.get;
+                  var customFetch = null;
+                  Object.defineProperty(curr, 'fetch', {
+                    get: function() {
+                      return customFetch || origGet.call(this);
+                    },
+                    set: function(v) {
+                      customFetch = v;
+                    },
+                    configurable: true,
+                    enumerable: desc.enumerable
+                  });
+                }
+              }
+            } catch (innerErr) {}
+            curr = Object.getPrototypeOf(curr);
+          }
+
+          var curVal = window.fetch;
+          Object.defineProperty(window, 'fetch', {
+            get: function() {
+              return curVal;
+            },
+            set: function(v) {
+              curVal = v;
+            },
+            configurable: true,
+            enumerable: true
+          });
+        } catch (e) {
+          // Graceful fallback
+        }
+      })();
+    </script>
+    <title>طلبات البيت - تطبيق الزوجين</title>
+    <meta name="description" content="تطبيق ذكي ومتزامن لتسجيل طلبات ومشتريات المنزل لحظياً مع إشعارات فورية، تتبع المصروفات، وقائمة مشتريات منفصلة برمز دعوة خاص." />
+    <meta property="og:title" content="طلبات البيت - تطبيق الزوجين" />
+    <meta property="og:description" content="تطبيق ذكي ومتزامن لتسجيل طلبات ومشتريات المنزل لحظياً مع إشعارات فورية، تتبع المصروفات، وقائمة مشتريات منفصلة برمز دعوة خاص." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  </head>
+  <body class="bg-[#0D102A] text-[#E2E8F0] antialiased font-['Tajawal',sans-serif] selection:bg-[#38BDF8]/30 selection:text-[#38BDF8]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+

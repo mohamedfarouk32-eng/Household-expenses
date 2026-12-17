@@ -1,0 +1,47 @@
+{
+  "entities": {
+    "Household": {
+      "title": "Household",
+      "description": "A family household workspace holding member accounts, grocery requests, and shared configurations.",
+      "type": "object",
+      "properties": {
+        "inviteCode": {
+          "type": "string",
+          "description": "The unique uppercase invite code for the household (e.g. BAYT-1001)."
+        },
+        "title": {
+          "type": "string",
+          "description": "The family display title of the home."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO timestamp when the household was created."
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency used for purchase calculations (e.g. ر.س, EGP, AED)."
+        },
+        "members": {
+          "type": "array",
+          "description": "List of spouses registered in this household."
+        },
+        "requests": {
+          "type": "array",
+          "description": "List of grocery items and orders created for this household."
+        },
+        "pushSubscriptions": {
+          "type": "array",
+          "description": "Web push subscription registrations for background device notifications."
+        }
+      },
+      "required": ["inviteCode", "createdAt", "currency", "members", "requests"]
+    }
+  },
+  "firestore": {
+    "/households/{householdId}": {
+      "schema": "Household",
+      "description": "Collection of all households indexed by inviteCode."
+    }
+  }
+}
