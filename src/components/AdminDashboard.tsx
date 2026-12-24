@@ -41,18 +41,8 @@ interface AdminAuthInfo {
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) => {
-  const [token, setToken] = useState<string | null>(() => {
-    return localStorage.getItem('bayt_admin_token') || sessionStorage.getItem('bayt_admin_token') || null;
-  });
-  const [adminInfo, setAdminInfo] = useState<AdminAuthInfo | null>(() => {
-    const saved = localStorage.getItem('bayt_admin_info');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {}
-    }
-    return null;
-  });
+  const [token, setToken] = useState<string | null>(null);
+  const [adminInfo, setAdminInfo] = useState<AdminAuthInfo | null>(null);
 
   // Login form state
   const [loginEmail, setLoginEmail] = useState('');
@@ -149,8 +139,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
       if (!res.ok) {
         setToken(null);
         setAdminInfo(null);
-        localStorage.removeItem('bayt_admin_token');
-        localStorage.removeItem('bayt_admin_info');
       }
     } catch {
       // offline or error
@@ -172,7 +160,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
       if (statsRes.status === 401 || statsRes.status === 403) {
         setToken(null);
         setAdminInfo(null);
-        localStorage.removeItem('bayt_admin_token');
         return;
       }
 
@@ -228,8 +215,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
 
       setToken(data.token);
       setAdminInfo(data.admin);
-      localStorage.setItem('bayt_admin_token', data.token);
-      localStorage.setItem('bayt_admin_info', JSON.stringify(data.admin));
+      localStorage.removeItem('bayt_admin_token');
+      localStorage.removeItem('bayt_admin_info');
+      sessionStorage.removeItem('bayt_admin_token');
       setLoginEmail('');
       setLoginPassword('');
     } catch (err: unknown) {
@@ -253,6 +241,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToApp }) =
     setAdminInfo(null);
     localStorage.removeItem('bayt_admin_token');
     localStorage.removeItem('bayt_admin_info');
+    sessionStorage.removeItem('bayt_admin_token');
   };
 
   // Toggle user suspension

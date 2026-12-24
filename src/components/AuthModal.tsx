@@ -399,9 +399,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ onAuthenticate, onOpenAdmi
                       <h4 className="text-xs font-black text-[#34D399]">
                         {forgotSuccess.message}
                       </h4>
-                      <p className="text-[11px] text-[#34D399]/80 mt-0.5">
-                        تم تحديث كلمة المرور لحسابك المسجل بهذا الإيميل.
-                      </p>
+                      {forgotSuccess.newPassword && (
+                        <p className="text-[11px] text-[#34D399]/80 mt-0.5">
+                          تم تحديث كلمة المرور لحسابك المسجل بهذا الإيميل.
+                        </p>
+                      )}
                     </div>
                   </div>
 

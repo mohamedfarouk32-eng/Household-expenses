@@ -227,9 +227,20 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       cycleDataMap.set(c.key, {
         month: c.chartLabel,
         purchases: 0,
-        fixed: totalPaidFixedExpensesMonth,
-        total: totalPaidFixedExpensesMonth,
+        fixed: 0,
+        total: 0,
       });
+    });
+
+    // Only attribute each paid fixed expense to the cycle it was actually paid in
+    paidFixedExpenses.forEach((fix) => {
+      const targetCycleKey = fix.paidCycleKey || currentSalaryCycle.key;
+      const entry = cycleDataMap.get(targetCycleKey);
+      if (entry) {
+        const amt = Number(fix.amount) || 0;
+        entry.fixed += amt;
+        entry.total += amt;
+      }
     });
 
     purchasedRequests.forEach((req) => {
@@ -251,7 +262,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       total: Number(m.total.toFixed(0)),
       salary: monthlySalary,
     }));
-  }, [purchasedRequests, totalPaidFixedExpensesMonth, monthlySalary]);
+  }, [purchasedRequests, paidFixedExpenses, currentSalaryCycle.key, salaryCycleStartDay, monthlySalary]);
 
   const copySummaryText = () => {
     let text = `📊 تقرير مصروفات البيت وتحليل الميزانية:\n`;

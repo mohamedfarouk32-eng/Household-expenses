@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { HouseholdData, UserProfile } from '../types';
+import firebaseConfig from '../../firebase-applet-config.json';
 import {
   X,
   Copy,
@@ -86,7 +87,7 @@ export const HouseholdSettingsModal: React.FC<HouseholdSettingsModalProps> = ({
   const [copiedMacroJson, setCopiedMacroJson] = useState(false);
 
   const firestoreDirectUrl = household?.inviteCode
-    ? `https://firestore.googleapis.com/v1/projects/ornate-emblem-1wh20/databases/ai-studio-f866c82d-ef06-40f8-9958-051e806eb423/documents/households/${household.inviteCode}/sms_inbox?key=AIzaSyABo4Yk-u50rKTgd8MvjAjEYWuaqeIJExM`
+    ? `https://firestore.googleapis.com/v1/projects/${firebaseConfig.projectId}/databases/${firebaseConfig.firestoreDatabaseId}/documents/households/${household.inviteCode}/sms_inbox?key=${firebaseConfig.apiKey}`
     : '';
 
   const firestoreJsonBody = JSON.stringify(

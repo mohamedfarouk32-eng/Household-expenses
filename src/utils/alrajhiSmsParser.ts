@@ -498,12 +498,13 @@ export function parseAlRajhiSms(rawText: string, sender?: string): ParsedBankSms
     cardLast4 = cardMatch[1];
   }
 
-  // 4. Extract Account Last 4 Digits (e.g. "حساب: **4047" or Al Rajhi internal "لـ4047")
+  // 4. Extract Account Last 4 Digits (e.g. "حساب: **4047", "لـ4047", or outgoing "من 4047")
   let accountLast4: string | undefined = undefined;
   const accountMatch = text.match(/لـ\s*\*?(\d{4})/i) ||
                       text.match(/إلى\s*\*?(\d{4})/i) ||
                       text.match(/حساب[:\s]*\*+(\d{4})/i) ||
-                      text.match(/حسابك\s*\*+(\d{4})/i);
+                      text.match(/حسابك\s*\*+(\d{4})/i) ||
+                      (type === 'transfer_out' ? text.match(/(?:^|\s)من\s+\*?(\d{4})(?=\s|$|[|;,.\n])/i) : null);
   if (accountMatch && accountMatch[1]) {
     accountLast4 = accountMatch[1];
   }
@@ -535,9 +536,10 @@ export function parseAlRajhiSms(rawText: string, sender?: string): ParsedBankSms
     }
   }
 
-  // Pattern 4: Transfer Recipient: "إلى محمد علي"
+  // Pattern 4: Transfer Recipient: "إلى محمد علي" (strip trailing source account clause like "من 4047")
   if (!merchant && type === 'transfer_out') {
-    const toMatch = text.match(/إلى\s+([^|;\n\.,]+)/i) || text.match(/لحساب\s+([^|;\n\.,]+)/i);
+    const toMatch = text.match(/إلى\s+([^|;\n\.,]+?)(?=\s+(?:من|عبر|في|بتاريخ|الرصيد)(?=\s|$)|[|;\n\.,]|$)/i) ||
+                    text.match(/لحساب\s+([^|;\n\.,]+?)(?=\s+(?:من|عبر|في|بتاريخ|الرصيد)(?=\s|$)|[|;\n\.,]|$)/i);
     if (toMatch && toMatch[1]) {
       merchant = 'حوالة إلى: ' + cleanMerchantName(toMatch[1]);
     }

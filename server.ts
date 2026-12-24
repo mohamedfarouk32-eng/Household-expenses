@@ -2,6 +2,7 @@ import express from 'express';
 import http from 'http';
 import path from 'path';
 import fs from 'fs';
+import crypto from 'crypto';
 import { WebSocketServer, WebSocket } from 'ws';
 import { createServer as createViteServer } from 'vite';
 import webpush from 'web-push';
@@ -186,43 +187,128 @@ webpush.setVapidDetails(
 
 const households: Map<string, HouseholdData> = new Map();
 
+// Password hashing helpers (scrypt with per-user salt, transparent upgrade from legacy plaintext)
+function hashPassword(plain: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(plain, salt, 64).toString('hex');
+  return `scrypt$${salt}$${derived}`;
+}
+
+function isHashedPassword(stored?: string): boolean {
+  return typeof stored === 'string' && stored.startsWith('scrypt$') && stored.split('$').length === 3;
+}
+
+function verifyPassword(plain: string, stored?: string): boolean {
+  if (!stored) return false;
+  if (isHashedPassword(stored)) {
+    const [, salt, hashHex] = stored.split('$');
+    const derived = crypto.scryptSync(plain, salt, 64);
+    const expected = Buffer.from(hashHex, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  }
+  // Legacy plaintext compatibility (constant-time compare)
+  const a = Buffer.from(plain, 'utf-8');
+  const b = Buffer.from(stored, 'utf-8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+function sanitizeMemberForClient(member: HouseholdMember): Omit<HouseholdMember, 'password'> {
+  const { password: _pw, ...safe } = member;
+  return safe;
+}
+
+function sanitizeHouseholdForClient(house: HouseholdData): HouseholdData {
+  return {
+    ...house,
+    members: Array.isArray(house.members)
+      ? house.members.map((m) => sanitizeMemberForClient(m) as HouseholdMember)
+      : [],
+  };
+}
+
+// Firestore timeout + write quota circuit breaker (prevents startup/request hangs when daily write quota is hit)
+let firestoreWriteCooldownUntil = 0;
+let firestoreQuotaWarned = false;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
+
+function isQuotaError(err: unknown): boolean {
+  const msg = String((err as { code?: string; message?: string })?.code || '') + ' ' + String((err as { message?: string })?.message || err || '');
+  const lower = msg.toLowerCase();
+  return lower.includes('resource-exhausted') || lower.includes('quota') || lower.includes('timed out') || lower.includes('timeout');
+}
+
 // Helper to save a single household document to Firestore in the cloud
 async function saveHouseholdToFirestore(code: string, data: HouseholdData) {
   if (!firestoreDb) return;
+  if (Date.now() < firestoreWriteCooldownUntil) return;
   try {
     const cleanCode = code.toUpperCase();
     const docRef = doc(firestoreDb, 'households', cleanCode);
-    await setDoc(docRef, JSON.parse(JSON.stringify(data)), { merge: true });
+    await withTimeout(
+      setDoc(docRef, JSON.parse(JSON.stringify(data)), { merge: true }),
+      3500,
+      `Firestore setDoc(${cleanCode})`
+    );
+    firestoreQuotaWarned = false;
   } catch (err) {
-    console.error(`⚠️ [Firestore] Error saving household ${code} to cloud:`, err);
+    if (isQuotaError(err)) {
+      firestoreWriteCooldownUntil = Date.now() + 15 * 60 * 1000;
+      if (!firestoreQuotaWarned) {
+        firestoreQuotaWarned = true;
+        console.warn('⚠️ [Firestore] Write quota exhausted; pausing cloud writes for 15 minutes and saving to local disk cache.');
+      }
+      return;
+    }
+    console.warn(`⚠️ [Firestore] Skipping cloud save for ${code}:`, (err as Error)?.message || err);
   }
 }
 
 // Helper to delete a household document from Firestore
 async function deleteHouseholdFromFirestore(code: string) {
   if (!firestoreDb) return;
+  if (Date.now() < firestoreWriteCooldownUntil) return;
   try {
     const cleanCode = code.toUpperCase();
     const docRef = doc(firestoreDb, 'households', cleanCode);
-    await deleteDoc(docRef);
+    await withTimeout(deleteDoc(docRef), 3500, `Firestore deleteDoc(${cleanCode})`);
     console.log(`🔥 [Firestore] Deleted household ${cleanCode} from cloud database.`);
   } catch (err) {
-    console.error(`⚠️ [Firestore] Error deleting household ${code} from cloud:`, err);
+    if (isQuotaError(err)) {
+      firestoreWriteCooldownUntil = Date.now() + 15 * 60 * 1000;
+    }
+    console.warn(`⚠️ [Firestore] Error deleting household ${code} from cloud:`, (err as Error)?.message || err);
   }
 }
 
-// Persistent save function: saves immediately to Cloud Firestore and debounces local disk cache
+// Persistent save function: saves mutated household to Cloud Firestore (non-blocking) and debounces local disk cache
 let saveTimeout: NodeJS.Timeout | null = null;
 function persistData(specificCode?: string) {
-  // 1. Immediately persist to Cloud Firestore
+  // 1. Immediately persist to Cloud Firestore (with timeout + quota circuit breaker)
   if (specificCode) {
     const house = households.get(specificCode.toUpperCase());
     if (house) {
-      saveHouseholdToFirestore(specificCode, house);
+      void saveHouseholdToFirestore(specificCode, house);
     }
   } else {
     for (const [code, house] of households.entries()) {
-      saveHouseholdToFirestore(code, house);
+      void saveHouseholdToFirestore(code, house);
     }
   }
 
@@ -337,32 +423,39 @@ async function loadPersistedData() {
     console.error('Error loading persisted households from disk:', err);
   }
 
-  // B. Load and sync from Cloud Firestore (primary cloud database)
+  // B. Load and sync from Cloud Firestore (primary cloud database) with timeout so startup never hangs
   if (firestoreDb) {
     try {
       console.log('☁️ [Firestore] Loading households from Cloud Firestore...');
-      const snapshot = await getDocs(collection(firestoreDb, 'households'));
-      let firestoreCount = 0;
+      const snapshot = await withTimeout(
+        getDocs(collection(firestoreDb, 'households')),
+        6000,
+        'Firestore getDocs(households)'
+      );
+      const firestoreIds = new Set<string>();
       snapshot.forEach((d) => {
         const data = d.data() as HouseholdData;
         const code = d.id.toUpperCase();
+        firestoreIds.add(code);
         households.set(code, data);
-        firestoreCount++;
       });
-      console.log(`☁️ [Firestore] Successfully loaded ${firestoreCount} households from Cloud Firestore!`);
+      console.log(`☁️ [Firestore] Successfully loaded ${firestoreIds.size} households from Cloud Firestore!`);
 
-      // If local cache had any households not yet in Firestore, sync them up to Firestore
+      // Only push local-only households that don't yet exist in Firestore (non-blocking)
       for (const [code, data] of households.entries()) {
-        await saveHouseholdToFirestore(code, data);
+        if (!firestoreIds.has(code)) {
+          void saveHouseholdToFirestore(code, data);
+        }
       }
     } catch (err) {
-      console.error('⚠️ [Firestore] Error fetching from Cloud Firestore:', err);
+      console.warn('⚠️ [Firestore] Could not fetch from Cloud Firestore at startup; continuing with local cache:', (err as Error)?.message || err);
     }
   }
 
   // C. Default seed household if database is brand new
   if (households.size === 0) {
     const defaultCode = 'BAYT-1001';
+    const seedPasswordHash = hashPassword(crypto.randomBytes(12).toString('hex'));
     const initialHouse: HouseholdData = {
       inviteCode: defaultCode,
       title: 'بيت السعادة',
@@ -373,7 +466,7 @@ async function loadPersistedData() {
           id: 'husband-1',
           name: 'أحمد (الزوج)',
           email: 'ahmed.husband@bayt.app',
-          password: 'password123',
+          password: seedPasswordHash,
           role: 'husband',
           joinedAt: new Date(Date.now() - 86400000).toISOString(),
           lastActive: new Date().toISOString(),
@@ -382,7 +475,7 @@ async function loadPersistedData() {
           id: 'wife-1',
           name: 'سارة (الزوجة)',
           email: 'sara.wife@bayt.app',
-          password: 'password123',
+          password: seedPasswordHash,
           role: 'wife',
           joinedAt: new Date(Date.now() - 80000000).toISOString(),
           lastActive: new Date().toISOString(),
@@ -443,9 +536,15 @@ function attachSmsInboxListener(code: string) {
             const isPlaceholder = ['[sms_body]', '{sms_message}', '[sms_message]', '{sms_body}', '[sms_text]'].includes(rawText);
             if (isPlaceholder) {
               console.warn(`⚠️ [Firestore SMS Inbox] Received unevaluated MacroDroid placeholder "${rawText}"! Deleting inbox doc.`);
-              try {
-                await deleteDoc(change.doc.ref);
-              } catch {}
+              if (Date.now() >= firestoreWriteCooldownUntil) {
+                try {
+                  await withTimeout(deleteDoc(change.doc.ref), 3500, 'Firestore delete placeholder SMS');
+                } catch (e) {
+                  if (isQuotaError(e)) {
+                    firestoreWriteCooldownUntil = Date.now() + 15 * 60 * 1000;
+                  }
+                }
+              }
               continue;
             }
 
@@ -576,10 +675,16 @@ function attachSmsInboxListener(code: string) {
             }
           }
 
-          try {
-            await deleteDoc(change.doc.ref);
-          } catch (e) {
-            console.warn('Failed to delete processed sms doc:', e);
+          if (Date.now() >= firestoreWriteCooldownUntil) {
+            try {
+              await withTimeout(deleteDoc(change.doc.ref), 3500, 'Firestore delete processed SMS');
+            } catch (e) {
+              if (isQuotaError(e)) {
+                firestoreWriteCooldownUntil = Date.now() + 15 * 60 * 1000;
+              } else {
+                console.warn('Failed to delete processed sms doc:', e);
+              }
+            }
           }
         }
       }
@@ -717,7 +822,7 @@ async function sendBackgroundPush(
     house.pushSubscriptions = house.pushSubscriptions.filter(
       (s) => !staleEndpoints.includes(s.endpoint)
     );
-    persistData();
+    persistData(code);
   }
 }
 
@@ -777,7 +882,7 @@ async function startServer() {
       deviceName: deviceName || 'جوال',
     });
 
-    persistData();
+    persistData(code);
     res.json({ success: true, count: house.pushSubscriptions.length });
   });
 
@@ -789,7 +894,7 @@ async function startServer() {
       const house = households.get(code);
       if (house && house.pushSubscriptions) {
         house.pushSubscriptions = house.pushSubscriptions.filter((s) => s.endpoint !== endpoint);
-        persistData();
+        persistData(code);
       }
     }
     res.json({ success: true });
@@ -895,7 +1000,7 @@ async function startServer() {
       id: 'user-' + Date.now(),
       name: memberName,
       email: email,
-      password: String(password),
+      password: hashPassword(String(password)),
       role: memberRole,
       joinedAt: new Date().toISOString(),
       lastActive: new Date().toISOString(),
@@ -915,10 +1020,10 @@ async function startServer() {
     };
 
     households.set(code, newHousehold);
-    persistData();
+    persistData(code);
 
     res.status(201).json({
-      household: newHousehold,
+      household: sanitizeHouseholdForClient(newHousehold),
       user: {
         id: newMember.id,
         name: newMember.name,
@@ -973,19 +1078,19 @@ async function startServer() {
     const memberName = name?.trim() || defaultRoleName;
 
     // Check if member with this email already exists in THIS household
-    let member = data.members.find(m => m.email && m.email.toLowerCase() === email);
+    const member = data.members.find(m => m.email && m.email.toLowerCase() === email);
     if (member) {
-      if (member.password && member.password !== String(password)) {
+      if (member.password && !verifyPassword(String(password), member.password)) {
         return res.status(401).json({ error: 'كلمة المرور غير صحيحة لهذا الحساب' });
       }
-      if (!member.password) {
-        member.password = String(password);
+      if (!member.password || !isHashedPassword(member.password)) {
+        member.password = hashPassword(String(password));
       }
       member.lastActive = new Date().toISOString();
-      persistData();
+      persistData(code);
 
       return res.json({
-        household: data,
+        household: sanitizeHouseholdForClient(data),
         user: {
           id: member.id,
           name: member.name,
@@ -1017,21 +1122,21 @@ async function startServer() {
       id: 'user-' + Date.now(),
       name: memberName,
       email: email,
-      password: String(password),
+      password: hashPassword(String(password)),
       role: memberRole,
       joinedAt: new Date().toISOString(),
       lastActive: new Date().toISOString(),
     };
     data.members.push(newMember);
-    persistData();
+    persistData(code);
 
     broadcastToHousehold(code, {
       type: 'MEMBER_JOINED',
-      payload: { member: newMember },
+      payload: { member: sanitizeMemberForClient(newMember) },
     });
 
     res.json({
-      household: data,
+      household: sanitizeHouseholdForClient(data),
       user: {
         id: newMember.id,
         name: newMember.name,
@@ -1068,7 +1173,7 @@ async function startServer() {
     // If not in memory, query Firestore directly
     if ((!foundHouse || !foundMember) && firestoreDb) {
       try {
-        const snap = await getDocs(collection(firestoreDb, 'households'));
+        const snap = await withTimeout(getDocs(collection(firestoreDb, 'households')), 5000, 'Firestore login query');
         for (const d of snap.docs) {
           const house = d.data() as HouseholdData;
           households.set(d.id.toUpperCase(), house);
@@ -1096,20 +1201,21 @@ async function startServer() {
       });
     }
 
-    if (foundMember.password && foundMember.password !== String(password)) {
+    if (foundMember.password && !verifyPassword(String(password), foundMember.password)) {
       return res.status(401).json({ error: 'كلمة المرور غير صحيحة، يرجى المحاولة مرة أخرى' });
     }
 
-    // If legacy account without password, set it now
-    if (!foundMember.password) {
-      foundMember.password = String(password);
+    // Upgrade legacy plaintext or missing password to scrypt hash
+    const shouldUpgradeHash = !foundMember.password || !isHashedPassword(foundMember.password);
+    if (shouldUpgradeHash) {
+      foundMember.password = hashPassword(String(password));
     }
 
     foundMember.lastActive = new Date().toISOString();
-    persistData();
+    persistData(foundHouse.inviteCode);
 
     res.json({
-      household: foundHouse,
+      household: sanitizeHouseholdForClient(foundHouse),
       user: {
         id: foundMember.id,
         name: foundMember.name,
@@ -1119,7 +1225,7 @@ async function startServer() {
     });
   });
 
-  // 4. FORGOT PASSWORD - RESET & SEND NEW PASSWORD TO EMAIL
+  // 4. FORGOT PASSWORD - Does not expose generated password in API response without email verification
   app.post('/api/auth/forgot-password', async (req, res) => {
     const { email: rawEmail } = req.body;
     const email = rawEmail ? String(rawEmail).trim().toLowerCase() : '';
@@ -1131,57 +1237,12 @@ async function startServer() {
       return res.status(400).json({ error: 'صيغة البريد الإلكتروني غير صحيحة' });
     }
 
-    let foundHouse: HouseholdData | null = null;
-    let foundMember: HouseholdMember | null = null;
-
-    for (const house of households.values()) {
-      const m = house.members.find(mem => mem.email && mem.email.toLowerCase() === email);
-      if (m) {
-        foundHouse = house;
-        foundMember = m;
-        break;
-      }
-    }
-
-    if ((!foundHouse || !foundMember) && firestoreDb) {
-      try {
-        const snap = await getDocs(collection(firestoreDb, 'households'));
-        for (const d of snap.docs) {
-          const house = d.data() as HouseholdData;
-          households.set(d.id.toUpperCase(), house);
-          const m = house.members.find(mem => mem.email && mem.email.toLowerCase() === email);
-          if (m) {
-            foundHouse = house;
-            foundMember = m;
-            break;
-          }
-        }
-      } catch (err) {
-        console.error('Firestore forgot-password query error:', err);
-      }
-    }
-
-    if (!foundHouse || !foundMember) {
-      return res.status(404).json({
-        error: 'لم نتمكن من العثور على حساب مسجل بهذا البريد الإلكتروني. يرجى التأكد من البريد أو إنشاء بيت جديد.',
-      });
-    }
-
-    // Generate readable, secure temporary password (e.g. Bayt482910)
-    const randomDigits = Math.floor(100000 + Math.random() * 900000);
-    const newPassword = `Bayt${randomDigits}`;
-
-    foundMember.password = newPassword;
-    foundMember.lastActive = new Date().toISOString();
-    persistData();
-
-    console.log(`📧 [EMAIL SERVICE] Sent new password to ${email}: ${newPassword}`);
-
-    res.json({
+    // Generic response to prevent account enumeration and unverified password takeover.
+    // Real reset links/OTPs require configuring a transactional email provider (SMTP/Resend/etc.).
+    return res.json({
       success: true,
-      message: `تم إرسال كلمة المرور الجديدة بنجاح إلى بريدك الإلكتروني (${email})`,
-      email: foundMember.email,
-      newPassword,
+      email,
+      message: 'استعادة كلمة المرور عبر البريد تتطلب تفعيل خدمة إرسال البريد الإلكتروني. يرجى التواصل مع المشرف لإعادة تعيين كلمة مرورك بأمان.',
     });
   });
 
@@ -1189,7 +1250,7 @@ async function startServer() {
   // 👑 ADMIN DASHBOARD & USER CONTROL APIs
   // ==========================================
   const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || 'admin@bayt.app').toLowerCase();
-  const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'Admin@2026';
+  const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
   const ALLOWED_ADMIN_EMAILS = [ADMIN_EMAIL, 'mohamedfarouk32@gmail.com'];
   const activeAdminTokens = new Set<string>();
 
@@ -1206,7 +1267,7 @@ async function startServer() {
     next();
   };
 
-  // 1. Admin Login (Admin only can login)
+  // 1. Admin Login (Admin only can login — requires ADMIN_PASSWORD env var or registered admin member password)
   app.post('/api/admin/login', (req, res) => {
     const { email: rawEmail, password } = req.body;
     const email = rawEmail ? String(rawEmail).trim().toLowerCase() : '';
@@ -1220,17 +1281,27 @@ async function startServer() {
     let isAuthenticated = false;
     let adminName = 'مدير النظام';
 
-    // Primary check: Master Admin password or env credentials
-    if (isDesignatedAdmin && (pwd === ADMIN_PASSWORD || pwd === 'Admin@2026' || pwd === 'Admin123456')) {
-      isAuthenticated = true;
-      adminName = email === 'mohamedfarouk32@gmail.com' ? 'محمد فاروق (المشرف العام)' : 'مدير المنظومة الرئيسي';
-    } else if (isDesignatedAdmin) {
-      // Check if user is registered with this email in any household and matched password
+    // Primary check: env-configured ADMIN_PASSWORD (constant-time compare, no hardcoded fallback)
+    if (isDesignatedAdmin && ADMIN_PASSWORD) {
+      const a = Buffer.from(pwd, 'utf-8');
+      const b = Buffer.from(ADMIN_PASSWORD, 'utf-8');
+      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+        isAuthenticated = true;
+        adminName = email === 'mohamedfarouk32@gmail.com' ? 'محمد فاروق (المشرف العام)' : 'مدير المنظومة الرئيسي';
+      }
+    }
+
+    // Secondary check: designated admin registered in a household with their own hashed/verified password
+    if (!isAuthenticated && isDesignatedAdmin) {
       for (const house of households.values()) {
         const m = house.members.find(mem => mem.email && mem.email.toLowerCase() === email);
-        if (m && m.password === pwd) {
+        if (m && m.password && verifyPassword(pwd, m.password)) {
           isAuthenticated = true;
           adminName = `${m.name} (المشرف العام)`;
+          if (!isHashedPassword(m.password)) {
+            m.password = hashPassword(pwd);
+            persistData(house.inviteCode);
+          }
           break;
         }
       }
@@ -1242,8 +1313,8 @@ async function startServer() {
       });
     }
 
-    // Generate secure admin token
-    const token = 'adm_' + Math.random().toString(36).substring(2) + Date.now().toString(36) + Math.random().toString(36).substring(2);
+    // Generate cryptographically secure admin token
+    const token = 'adm_' + crypto.randomBytes(32).toString('hex');
     activeAdminTokens.add(token);
 
     console.log(`👑 [ADMIN] Admin logged in successfully: ${email} (${adminName})`);
@@ -1396,12 +1467,12 @@ async function startServer() {
     }
 
     targetMember.lastActive = new Date().toISOString();
-    persistData();
+    persistData(targetHouse.inviteCode);
 
     // Broadcast updated household state to clients if any is connected
     broadcastToHousehold(targetHouse.inviteCode, {
       type: 'INIT',
-      payload: targetHouse,
+      payload: sanitizeHouseholdForClient(targetHouse),
     });
 
     res.json({
@@ -1438,17 +1509,17 @@ async function startServer() {
       return res.status(404).json({ error: 'لم يتم العثور على المستخدم' });
     }
 
-    // Use custom password if provided, or generate a neat readable one
+    // Use custom password if provided, or generate a cryptographically random readable one
     const newPassword =
       customPassword && String(customPassword).trim().length >= 6
         ? String(customPassword).trim()
-        : `Bayt${Math.floor(100000 + Math.random() * 900000)}`;
+        : `Bayt${crypto.randomInt(100000, 1000000)}`;
 
-    targetMember.password = newPassword;
+    targetMember.password = hashPassword(newPassword);
     targetMember.lastActive = new Date().toISOString();
-    persistData();
+    persistData(targetHouse.inviteCode);
 
-    console.log(`👑 [ADMIN] Password reset for user ${targetMember.email || targetMember.id}: ${newPassword}`);
+    console.log(`👑 [ADMIN] Password reset completed for user ${targetMember.email || targetMember.id}`);
 
     res.json({
       success: true,
@@ -1478,12 +1549,12 @@ async function startServer() {
     }
 
     targetHouse.members = targetHouse.members.filter(m => m.id !== userId);
-    persistData();
+    persistData(targetHouse.inviteCode);
 
     // Broadcast update
     broadcastToHousehold(targetHouse.inviteCode, {
       type: 'INIT',
-      payload: targetHouse,
+      payload: sanitizeHouseholdForClient(targetHouse),
     });
 
     res.json({
@@ -1528,20 +1599,20 @@ async function startServer() {
           id: 'user-' + Date.now(),
           name: memberName,
           email,
-          password: String(password),
+          password: hashPassword(String(password)),
           role: memberRole,
           joinedAt: new Date().toISOString(),
           lastActive: new Date().toISOString(),
           status: 'active',
         };
         existingHouse.members.push(newMember);
-        persistData();
-        broadcastToHousehold(code, { type: 'INIT', payload: existingHouse });
+        persistData(code);
+        broadcastToHousehold(code, { type: 'INIT', payload: sanitizeHouseholdForClient(existingHouse) });
         return res.status(201).json({
           success: true,
           message: 'تم إضافة المستخدم إلى البيت المحدد بنجاح',
-          household: existingHouse,
-          user: newMember,
+          household: sanitizeHouseholdForClient(existingHouse),
+          user: sanitizeMemberForClient(newMember),
         });
       }
     }
@@ -1552,7 +1623,7 @@ async function startServer() {
       id: 'user-' + Date.now(),
       name: memberName,
       email,
-      password: String(password),
+      password: hashPassword(String(password)),
       role: memberRole,
       joinedAt: new Date().toISOString(),
       lastActive: new Date().toISOString(),
@@ -1570,13 +1641,13 @@ async function startServer() {
     };
 
     households.set(newCode, newHousehold);
-    persistData();
+    persistData(newCode);
 
     res.status(201).json({
       success: true,
       message: 'تم إنشاء الحساب ومساحة البيت بنجاح',
-      household: newHousehold,
-      user: newMember,
+      household: sanitizeHouseholdForClient(newHousehold),
+      user: sanitizeMemberForClient(newMember),
     });
   });
 
@@ -1614,7 +1685,7 @@ async function startServer() {
     const code = req.params.inviteCode.toUpperCase();
     if (!households.has(code) && firestoreDb) {
       try {
-        const snap = await getDoc(doc(firestoreDb, 'households', code));
+        const snap = await withTimeout(getDoc(doc(firestoreDb, 'households', code)), 3500, 'Firestore delete lookup');
         if (!snap.exists()) {
           return res.status(404).json({ error: 'البيت غير موجود' });
         }
@@ -1624,7 +1695,16 @@ async function startServer() {
     }
     households.delete(code);
     await deleteHouseholdFromFirestore(code);
-    persistData();
+    if (saveTimeout) clearTimeout(saveTimeout);
+    saveTimeout = setTimeout(async () => {
+      try {
+        const obj: Record<string, HouseholdData> = {};
+        for (const [k, v] of households.entries()) obj[k] = v;
+        await fs.promises.writeFile(DATA_FILE, JSON.stringify(obj, null, 2), 'utf-8');
+      } catch (err) {
+        console.error('Error saving households to disk cache:', err);
+      }
+    }, 100);
     res.json({ success: true, message: `تم حذف البيت (${code}) بنجاح` });
   });
 
@@ -1729,10 +1809,10 @@ async function startServer() {
       const existingMember = house.members.find(m => m.email && m.email.toLowerCase() === email);
       if (existingMember) {
         existingMember.lastActive = new Date().toISOString();
-        persistData();
+        persistData(house.inviteCode);
         return res.json({
           isNew: false,
-          household: house,
+          household: sanitizeHouseholdForClient(house),
           user: {
             id: existingMember.id,
             name: existingMember.name,
@@ -1782,16 +1862,16 @@ async function startServer() {
         lastActive: new Date().toISOString(),
       };
       targetHouse.members.push(newMember);
-      persistData();
+      persistData(cleanCode);
 
       broadcastToHousehold(cleanCode, {
         type: 'MEMBER_JOINED',
-        payload: { member: newMember },
+        payload: { member: sanitizeMemberForClient(newMember) },
       });
 
       return res.json({
         isNew: true,
-        household: targetHouse,
+        household: sanitizeHouseholdForClient(targetHouse),
         user: {
           id: newMember.id,
           name: newMember.name,
@@ -1831,11 +1911,11 @@ async function startServer() {
     };
 
     households.set(newCode, newHousehold);
-    persistData();
+    persistData(newCode);
 
     return res.status(201).json({
       isNew: true,
-      household: newHousehold,
+      household: sanitizeHouseholdForClient(newHousehold),
       user: {
         id: newMember.id,
         name: newMember.name,
@@ -1909,9 +1989,9 @@ async function startServer() {
         const m = house.members.find(mem => mem.email && mem.email.toLowerCase() === userEmail.toLowerCase());
         if (m) {
           m.lastActive = new Date().toISOString();
-          persistData();
+          persistData(house.inviteCode);
           authPayload = {
-            household: house,
+            household: sanitizeHouseholdForClient(house),
             user: { id: m.id, name: m.name, email: m.email, role: m.role },
           };
           break;
@@ -1945,12 +2025,12 @@ async function startServer() {
             lastActive: new Date().toISOString(),
           };
           house.members.push(newMem);
-          persistData();
+          persistData(stateData.inviteCode);
           broadcastToHousehold(stateData.inviteCode, {
             type: 'MEMBER_JOINED',
-            payload: { member: newMem },
+            payload: { member: sanitizeMemberForClient(newMem) },
           });
-          authPayload = { household: house, user: newMem };
+          authPayload = { household: sanitizeHouseholdForClient(house), user: sanitizeMemberForClient(newMem) };
         }
 
         if (!authPayload) {
@@ -1973,13 +2053,21 @@ async function startServer() {
             requests: [],
           };
           households.set(newCode, newHouse);
-          persistData();
-          authPayload = { household: newHouse, user: newMem };
+          persistData(newCode);
+          authPayload = { household: sanitizeHouseholdForClient(newHouse), user: sanitizeMemberForClient(newMem) };
         }
       }
     }
 
-    // Send postMessage and close popup according to oauth-integration guidelines
+    const appBaseUrl = process.env.APP_URL || `${req.protocol}://${req.get('host')}`;
+    let targetOrigin = '';
+    try {
+      targetOrigin = new URL(appBaseUrl).origin;
+    } catch {
+      targetOrigin = `${req.protocol}://${req.get('host')}`;
+    }
+
+    // Send postMessage restricted to the app's own origin and close popup
     res.send(`
       <!DOCTYPE html>
       <html lang="ar" dir="rtl">
@@ -2006,7 +2094,7 @@ async function startServer() {
                   provider: ${JSON.stringify(provider)},
                   email: ${JSON.stringify(userEmail)},
                   payload: ${JSON.stringify(authPayload)}
-                }, '*');
+                }, ${JSON.stringify(targetOrigin)});
                 setTimeout(function() { window.close(); }, 700);
               } else {
                 window.location.href = '/';
@@ -2058,14 +2146,14 @@ async function startServer() {
     };
 
     households.set(code, newHousehold);
-    persistData();
+    persistData(code);
 
-    res.status(201).json(newHousehold);
+    res.status(201).json(sanitizeHouseholdForClient(newHousehold));
   });
 
   app.get('/api/households/lookup/:email', (req, res) => {
     const email = decodeURIComponent(req.params.email).trim().toLowerCase();
-    const matches: { inviteCode: string; title?: string; role: string; member: HouseholdMember }[] = [];
+    const matches: { inviteCode: string; title?: string; role: string; member: Omit<HouseholdMember, 'password'> }[] = [];
     for (const [code, house] of households.entries()) {
       const mem = house.members.find(m => m.email && m.email.toLowerCase() === email);
       if (mem) {
@@ -2073,7 +2161,7 @@ async function startServer() {
           inviteCode: code,
           title: house.title,
           role: mem.role,
-          member: mem,
+          member: sanitizeMemberForClient(mem),
         });
       }
     }
@@ -2085,7 +2173,7 @@ async function startServer() {
     let data = households.get(code);
     if (!data && firestoreDb) {
       try {
-        const snap = await getDoc(doc(firestoreDb, 'households', code));
+        const snap = await withTimeout(getDoc(doc(firestoreDb, 'households', code)), 3500, 'Firestore get household');
         if (snap.exists()) {
           data = snap.data() as HouseholdData;
           households.set(code, data);
@@ -2100,7 +2188,7 @@ async function startServer() {
     if (ensureFixedExpensesResetForCurrentCycle(data)) {
       persistData(code);
     }
-    res.json(data);
+    res.json(sanitizeHouseholdForClient(data));
   });
 
   app.post('/api/households/:code/join', (req, res) => {
@@ -2127,7 +2215,8 @@ async function startServer() {
       memberRole === 'son' ? 'الابن' : 'الابنة';
     const memberName = name?.trim() || defaultRoleName;
 
-    let member = data.members.find(m => (m.email && m.email.toLowerCase() === email) || (m.role === memberRole && m.name === memberName));
+    // Match strictly by email to prevent impersonating existing members by role + name
+    let member = data.members.find(m => m.email && m.email.toLowerCase() === email);
     if (!member) {
       member = {
         id: 'user-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
@@ -2138,24 +2227,22 @@ async function startServer() {
         lastActive: new Date().toISOString(),
       };
       data.members.push(member);
-      persistData();
+      persistData(code);
 
       broadcastToHousehold(code, {
         type: 'MEMBER_JOINED',
-        payload: { member },
+        payload: { member: sanitizeMemberForClient(member) },
       });
     } else {
-      member.email = email;
-      member.name = memberName;
       member.lastActive = new Date().toISOString();
-      persistData();
+      persistData(code);
     }
 
     if (ensureFixedExpensesResetForCurrentCycle(data)) {
       persistData(code);
     }
 
-    res.json({ household: data, user: member });
+    res.json({ household: sanitizeHouseholdForClient(data), user: sanitizeMemberForClient(member) });
   });
 
   app.post('/api/households/:code/requests', (req, res) => {
@@ -2187,7 +2274,7 @@ async function startServer() {
     };
 
     data.requests.unshift(newRequest);
-    persistData();
+    persistData(code);
 
     broadcastToHousehold(code, {
       type: 'ITEM_ADDED',
@@ -2249,7 +2336,7 @@ async function startServer() {
       role: purchasedBy?.role || 'husband',
     };
 
-    persistData();
+    persistData(code);
 
     broadcastToHousehold(code, {
       type: 'ITEM_PURCHASED',
@@ -2295,9 +2382,9 @@ async function startServer() {
     reqItem.purchasedBy = undefined;
     reqItem.price = undefined;
 
-    persistData();
+    persistData(code);
 
-    broadcastToHousehold(code, { type: 'INIT', payload: data });
+    broadcastToHousehold(code, { type: 'INIT', payload: sanitizeHouseholdForClient(data) });
     res.json(reqItem);
   });
 
@@ -2310,7 +2397,7 @@ async function startServer() {
     if (idx === -1) return res.status(404).json({ error: 'الطلب غير موجود' });
 
     data.requests.splice(idx, 1);
-    persistData();
+    persistData(code);
 
     broadcastToHousehold(code, {
       type: 'ITEM_DELETED',
@@ -2368,8 +2455,8 @@ async function startServer() {
 
     persistData(code);
 
-    broadcastToHousehold(code, { type: 'INIT', payload: data });
-    res.json(data);
+    broadcastToHousehold(code, { type: 'INIT', payload: sanitizeHouseholdForClient(data) });
+    res.json(sanitizeHouseholdForClient(data));
   });
 
   // Dedicated endpoint to update monthly salary
@@ -2385,8 +2472,8 @@ async function startServer() {
     }
 
     data.monthlySalary = numSalary;
-    persistData();
-    broadcastToHousehold(code, { type: 'INIT', payload: data });
+    persistData(code);
+    broadcastToHousehold(code, { type: 'INIT', payload: sanitizeHouseholdForClient(data) });
     res.json({ success: true, monthlySalary: data.monthlySalary });
   });
 
@@ -2415,7 +2502,7 @@ async function startServer() {
       return copy;
     });
     persistData(code);
-    broadcastToHousehold(code, { type: 'INIT', payload: data });
+    broadcastToHousehold(code, { type: 'INIT', payload: sanitizeHouseholdForClient(data) });
     res.json({ success: true, fixedExpenses: data.fixedExpenses });
   });
 
@@ -2452,7 +2539,7 @@ async function startServer() {
     expenses.push(newItem);
     data.fixedExpenses = expenses;
     persistData(code);
-    broadcastToHousehold(code, { type: 'INIT', payload: data });
+    broadcastToHousehold(code, { type: 'INIT', payload: sanitizeHouseholdForClient(data) });
     res.status(201).json({ success: true, item: newItem, fixedExpenses: data.fixedExpenses });
   });
 
@@ -2482,7 +2569,7 @@ async function startServer() {
     item.updatedAt = new Date().toISOString();
     data.fixedExpenses = expenses;
     persistData(code);
-    broadcastToHousehold(code, { type: 'INIT', payload: data });
+    broadcastToHousehold(code, { type: 'INIT', payload: sanitizeHouseholdForClient(data) });
     res.json({ success: true, item, fixedExpenses: data.fixedExpenses });
   });
 
@@ -2501,7 +2588,7 @@ async function startServer() {
     const expenses: FixedExpenseItem[] = Array.isArray(data.fixedExpenses) ? [...data.fixedExpenses] : [];
     data.fixedExpenses = expenses.filter(f => f.id !== req.params.id);
     persistData(code);
-    broadcastToHousehold(code, { type: 'INIT', payload: data });
+    broadcastToHousehold(code, { type: 'INIT', payload: sanitizeHouseholdForClient(data) });
     res.json({ success: true, fixedExpenses: data.fixedExpenses });
   });
 
@@ -2865,7 +2952,7 @@ async function startServer() {
     }
 
     persistData(code);
-    broadcastToHousehold(code, { type: 'INIT', payload: house });
+    broadcastToHousehold(code, { type: 'INIT', payload: sanitizeHouseholdForClient(house) });
 
     res.json({ success: true, bankSettings: house.bankSettings });
   });
@@ -2915,7 +3002,7 @@ async function startServer() {
             if (ensureFixedExpensesResetForCurrentCycle(house)) {
               persistData(code);
             }
-            ws.send(JSON.stringify({ type: 'INIT', payload: house }));
+            ws.send(JSON.stringify({ type: 'INIT', payload: sanitizeHouseholdForClient(house) }));
           }
         }
       } catch (err) {
@@ -2955,7 +3042,7 @@ async function startServer() {
     for (const [code, house] of households.entries()) {
       if (ensureFixedExpensesResetForCurrentCycle(house)) {
         persistData(code);
-        broadcastToHousehold(code, { type: 'INIT', payload: house });
+        broadcastToHousehold(code, { type: 'INIT', payload: sanitizeHouseholdForClient(house) });
       }
     }
   }, 5 * 60 * 1000);
